@@ -1,4 +1,5 @@
 using System.Text;
+using ElementList = System.Collections.Generic.List<Motion.BaseElement>;
 
 namespace Motion;
 
@@ -10,7 +11,7 @@ public class Project
     private const int DefaultFps = 30;
     private const int DefaultDurationSec = 4;
 
-    private readonly List<Image> _images = new();
+    private readonly ElementList _elements = new();
 
     public string Name { get; }
     public int Width { get; }
@@ -23,18 +24,12 @@ public class Project
         get { return Fps * DurationSec; }
     }
 
-    public int ImageCount
-    {
-        get { return _images.Count; }
-    }
-
     public Project(string name, int width, int height, int fps, int durationSec)
     {
         Name = string.IsNullOrWhiteSpace(name) ? DefaultName : name;
 
         if (width <= 0 || height <= 0 || fps <= 0 || durationSec <= 0)
         {
-            Console.WriteLine("  [Project] ОШИБКА: недопустимые параметры, используются значения по умолчанию");
             Width = DefaultWidth;
             Height = DefaultHeight;
             Fps = DefaultFps;
@@ -47,78 +42,42 @@ public class Project
             Fps = fps;
             DurationSec = durationSec;
         }
-
-        Console.WriteLine($"  [Project] создано: {Name}");
     }
 
-    private Image? FindImage(string name)
+    public void AddElement(BaseElement element)
     {
-        foreach (Image image in _images)
-        {
-            if (image.Name == name)
-            {
-                return image;
-            }
-        }
-
-        return null;
+        _elements.Add(element);
     }
 
-    public void AddImage(string name, SourceFile? source, double x = 0.0, double y = 0.0)
+    public void InspectElement(BaseElement element)
     {
-        _images.Add(new Image(name, source, x, y));
-    }
-
-    public bool MoveImage(string name, double dx, double dy)
-    {
-        Image? image = FindImage(name);
-        if (image is null)
-        {
-            Console.WriteLine($"  [Project] изображение не найдено: {name}");
-            return false;
-        }
-
-        image.MoveBy(dx, dy);
-        return true;
-    }
-
-    public bool SetImageOpacity(string name, double opacity)
-    {
-        Image? image = FindImage(name);
-        if (image is null)
-        {
-            Console.WriteLine($"  [Project] изображение не найдено: {name}");
-            return false;
-        }
-
-        return image.SetOpacity(opacity);
+        Console.WriteLine($"  [Project:{Name}] проверка элемента -> {element.Describe()} | готов={(element.IsReady ? "да" : "нет")}");
     }
 
     public bool Export()
     {
-        foreach (Image image in _images)
+        foreach (BaseElement element in _elements)
         {
-            if (!image.IsReady)
+            if (!element.IsReady)
             {
-                Console.WriteLine(
-                    $"  [Project] ЭКСПОРТ ОТКЛОНЕН: исходный файл изображения '{image.Name}' недоступен");
+                Console.WriteLine($"  [Project] ЭКСПОРТ ОТКЛОНЕН: элемент '{element.Name}' не готов к экспорту");
                 return false;
             }
         }
 
-        Console.WriteLine(
-            $"  [Project] экспортировано кадров: {FrameCount} ({Width}x{Height}, {Fps} кадров/с)");
+        Console.WriteLine($"  [Project] экспортировано кадров: {FrameCount} ({Width}x{Height}, {Fps} кадров/с)");
         return true;
     }
 
     public override string ToString()
     {
         var sb = new StringBuilder();
-        sb.Append($"  [Project] {Name} {Width}x{Height}, {Fps} кадров/с, {DurationSec} с, изображений: {_images.Count}");
-        foreach (Image image in _images)
+        sb.Append($"  [Project] {Name} {Width}x{Height}, {Fps} кадров/с, {DurationSec} с, элементов: {_elements.Count}");
+        foreach (BaseElement element in _elements)
         {
             sb.AppendLine();
-            sb.Append(image);
+            sb.Append("    ");
+            sb.Append(element.Describe());
         }
 
         return sb.ToString();

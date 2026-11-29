@@ -1,72 +1,57 @@
 namespace Motion;
 
-public class Image
+public class Image : BaseElement
 {
-    private const string DefaultName = "unnamed";
-    private const double MinOpacity = 0.0;
-    private const double MaxOpacity = 100.0;
+    public SourceFile Source { get; set; }
 
-    public string Name { get; }
-    public SourceFile? Source { get; set; }
-    public CanvasPoint Position { get; private set; }
-    public double Opacity { get; private set; } = MaxOpacity;
-
-    public double X
-    {
-        get { return Position.X; }
-    }
-
-    public double Y
-    {
-        get { return Position.Y; }
-    }
-
-    public bool IsReady
+    public override bool IsReady
     {
         get { return Source is not null && Source.IsAvailable; }
     }
 
     public Image()
+        : this(DefaultName, null, 0.0, 0.0)
     {
-        Name = DefaultName;
-        Position = new CanvasPoint(0.0, 0.0);
-        Console.WriteLine($"  [Image] создано по умолчанию: {Name}");
     }
 
     public Image(string name, SourceFile? source, double x = 0.0, double y = 0.0)
+        : base(name, x, y)
     {
-        Name = name;
         Source = source;
-        Position = new CanvasPoint(x, y);
-        Console.WriteLine($"  [Image] создано: {Name}");
     }
 
-    public void MoveBy(double dx, double dy)
+    public Image(Image other)
+        : base(other)
     {
-        Position = new CanvasPoint(Position.X + dx, Position.Y + dy);
+        Source = other.Source is not null ? new SourceFile(other.Source) : null;
     }
 
-    public bool SetOpacity(double opacity)
+    public Image ShallowCopy()
     {
-        if (opacity < MinOpacity || opacity > MaxOpacity)
+        return (Image)MemberwiseClone();
+    }
+
+    public Image DeepCopy()
+    {
+        return new Image(this);
+    }
+
+    public void RenameSource(string newPath)
+    {
+        if (Source is not null)
         {
-            Console.WriteLine(
-                $"  [Image] ОШИБКА: прозрачность {opacity} вне диапазона {MinOpacity}..{MaxOpacity}, отклонено ({Name})");
-            return false;
+            Source.UpdatePath(newPath);
         }
-
-        Opacity = opacity;
-        return true;
     }
 
-    public void AlignWith(Image other)
-    {
-        Position = other.Position;
-    }
-
-    public override string ToString()
+    public override string Describe()
     {
         string sourceText = Source is not null ? Source.Path : "<нет>";
-        return $"  [Image] {Name}: x={Position.X} y={Position.Y} прозрачность={Opacity}% источник={sourceText}";
+        return $"{base.Describe()}, тип=Изображение, источник={sourceText}";
+    }
+
+    public override BaseElement Clone()
+    {
+        return new Image(this);
     }
 }

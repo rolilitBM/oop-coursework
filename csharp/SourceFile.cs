@@ -6,17 +6,19 @@ public class SourceFile
     public bool IsAvailable { get; private set; }
 
     public SourceFile()
+        : this(string.Empty, false)
     {
-        Path = string.Empty;
-        IsAvailable = false;
-        Console.WriteLine($"  [SourceFile] создан по умолчанию: {Path}");
     }
 
     public SourceFile(string path, bool isAvailable = true)
     {
         Path = path;
         IsAvailable = isAvailable;
-        Console.WriteLine($"  [SourceFile] создано: {Path}");
+    }
+
+    public SourceFile(SourceFile other)
+        : this(other.Path, other.IsAvailable)
+    {
     }
 
     public void UpdatePath(string newPath)
@@ -27,17 +29,35 @@ public class SourceFile
     public void MarkMissing()
     {
         IsAvailable = false;
-        Console.WriteLine($"  [SourceFile] сейчас недоступно: {Path}");
     }
 
     public void Restore()
     {
         IsAvailable = true;
-        Console.WriteLine($"  [SourceFile] файл восстановлен: {Path}");
+    }
+
+    public override bool Equals(object? obj)
+    {
+        if (ReferenceEquals(this, obj))
+        {
+            return true;
+        }
+
+        if (obj is SourceFile other)
+        {
+            return Path == other.Path;
+        }
+
+        return false;
+    }
+
+    public override int GetHashCode()
+    {
+        return Path.GetHashCode();
     }
 
     public override string ToString()
     {
-        return $"  [SourceFile] {Path} {(IsAvailable ? "(доступен)" : "(ОТСУТСТВУЕТ)")}";
+        return $"{Path} {(IsAvailable ? "(доступен)" : "(ОТСУТСТВУЕТ)")}";
     }
 }
